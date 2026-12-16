@@ -1,0 +1,71 @@
+{% extends "admin/base.html" %}
+{% block title %}Approvals{% endblock %}
+{% block heading %}Employee Approvals{% endblock %}
+
+{% block content %}
+<div class="flow-track reveal" aria-label="Onboarding flow">
+  <div class="flow-step done"><b>1</b><span>HR creates login</span></div>
+  <div class="flow-step done"><b>2</b><span>Employee adds details + CV</span></div>
+  <div class="flow-step done"><b>3</b><span>Face registered</span></div>
+  <div class="flow-step done"><b>4</b><span>HR approved</span></div>
+  <div class="flow-step now"><b>5</b><span>Your final approval</span></div>
+</div>
+
+<div class="card mb-2 reveal">
+    <h2>Ready for your final approval ({{ pending|length }})</h2>
+    {% for e in pending %}
+    <div class="approval-row tilt-card">
+        <div class="approval-who">
+            {% if e.profile_picture %}<img class="approval-avatar" src="{{ url_for('profile_picture', emp_id=e.id) }}" alt="">{% else %}<span class="approval-avatar initials">{{ e.full_name[:1] }}</span>{% endif %}
+            <div>
+            <div class="approval-name">{{ e.full_name }}</div>
+            <div class="muted" style="font-size:12px; line-height:1.8">
+                @{{ e.username }} · <span class="badge gray">{{ e.department_name }}</span><br>
+                {{ e.designation or 'No designation' }}{% if e.email %} · {{ e.email }}{% endif %}{% if e.phone %} · {{ e.phone }}{% endif %}<br>
+                Registered {{ e.created_at|dt }} · {{ e.samples_captured }} face samples
+            </div>
+            <div class="mt-1">
+              {% if e.created_by_hr %}<span class="badge green">Login by HR: {{ e.created_by_hr }}</span>{% endif %}
+              {% if e.cv_path %}<span class="badge green">CV profile</span>{% endif %}
+              {% if e.hr_approved %}<span class="badge green">HR approved{% if e.hr_reviewed_by %} · {{ e.hr_reviewed_by }}{% endif %}</span>{% endif %}
+              {% if not e.profile_picture %}<span class="badge gray">Picture required after approval</span>{% endif %}
+            </div>
+            {% if e.skills %}<div class="muted mt-1" style="font-size:12px"><b>Skills:</b> {{ e.skills[:180] }}</div>{% endif %}
+            </div>
+            {% if e.flag_note %}<div class="warnbox mt-1">{{ e.flag_note }}</div>{% endif %}
+        </div>
+        <div class="thumbs lg">
+            {% for n in range(1, e.samples_captured + 1, (e.samples_captured // 5) or 1) %}{% if loop.index <= 5 %}
+            <img src="{{ url_for('admin_sample', emp_id=e.id, n=n) }}" alt="face sample {{ n }}">{% endif %}{% endfor %}
+        </div>
+        <div>
+            {% include "admin/_employee_row_actions.html" %}
+        </div>
+    </div>
+    {% else %}<p class="muted">Nothing waiting for you. HR-approved employees appear here.</p>{% endfor %}
+</div>
+
+<div class="grid grid-2 mb-2">
+<div class="card reveal">
+    <h2>With HR for review ({{ waiting_hr|length }})</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Department</th><th>Face</th></tr></thead>
+        <tbody>
+        {% for e in waiting_hr %}<tr><td><b>{{ e.full_name }}</b><div class="table-subtext">@{{ e.username }}</div></td><td><span class="badge gray">{{ e.department_name }}</span></td><td>{{ e.samples_captured }} samples</td></tr>
+        {% else %}<tr><td colspan="3" class="muted">None.</td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+<div class="card reveal">
+    <h2>Still onboarding ({{ onboarding|length + enrolling|length }})</h2>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Stage</th><th>Created</th></tr></thead>
+        <tbody>
+        {% for e in onboarding %}<tr><td>@{{ e.username }}</td><td><span class="badge gray">Filling details + CV</span></td><td>{{ e.created_at|dt }}</td></tr>{% endfor %}
+        {% for e in enrolling %}<tr><td>{{ e.full_name }}</td><td><span class="badge violet">Registering face</span></td><td>{{ e.created_at|dt }}</td></tr>{% endfor %}
+        {% if not onboarding and not enrolling %}<tr><td colspan="3" class="muted">None.</td></tr>{% endif %}
+        </tbody>
+    </table></div>
+</div>
+</div>
+{% endblock %}

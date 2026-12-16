@@ -1,0 +1,17 @@
+{% extends "public_base.html" %}
+{% block bodyclass %}pa-login hr-auth{% endblock %}
+{% block visual_image_src %}{{ url_for('static', filename='img/team/maheen.jpg') }}{% endblock %}
+{% block visual_image_alt %}Human resources team working together in a bright office{% endblock %}
+{% block visual_kicker %}HR workspace{% endblock %}
+{% block visual_heading %}Bring people in<br>the right way.{% endblock %}
+{% block visual_description %}Create employee logins, review CVs and profiles, and keep leave, shifts and payroll organised.{% endblock %}
+{% block title %}HR Login | FaceAttend{% endblock %}
+{% block content %}
+<div class="auth-kicker">HR sign in</div><h1>HR workspace</h1><p class="sub">Sign in to onboard employees, review profiles and manage people operations.</p>
+<form method="POST" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="field"><label for="username">HR username</label><input id="username" type="text" name="username" placeholder="Enter HR username" required autofocus autocomplete="username"></div>
+<div class="field"><label for="password">Password</label><div class="pw"><input id="password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">Show</button></div></div>
+<button class="btn auth-submit" type="submit">Sign in to HR <span aria-hidden="true">→</span></button></form>
+<div class="auth-links"><p class="auth-help">HR accounts are issued by the main administrator.</p></div>
+{% endblock %}
+{% block story %}{% include "_company_story.html" %}{% endblock %}

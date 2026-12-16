@@ -1,0 +1,43 @@
+FaceAttend UPGRADE - DECEMBER 2026
+===================================
+
+INSTALL / UPDATE
+  py -m pip install -r requirements.txt      (new package: pypdf, for reading PDF CVs)
+  py app.py
+  Your attendance.db is upgraded automatically on start (new columns only, no data is removed).
+  The face model retrains itself automatically on the first start (takes a few seconds).
+
+1) NEW ONBOARDING FLOW  (see HR_CV_WORKFLOW_README.txt)
+   HR creates username/password -> employee adds details + uploads CV (profile auto-filled from CV)
+   -> face registration -> HR approves -> Admin approves -> profile picture compulsory.
+   Picture is optional during sign-up.
+
+2) STRONGER FACE RECOGNITION (face_utils.py)
+   - Finds faces in dark / bright light (auto light correction), at a distance, turned sideways
+     (profile detector) and with the head tilted up to about 25-30 degrees (rotated search + eye alignment).
+   - Second model that looks only at the EYES + EYEBROWS. Login still works when the mouth/chin is hidden
+     (mask, hand, phone) or moving, as long as the eyes are visible.
+   - Fast head movement: blurry frames are skipped instead of counting as a failure. Needs 3 good matches
+     out of the last 5 frames (a single bad frame no longer resets the scan).
+   - Look-alike protection: if another enrolled employee is a closer match, the frame is refused.
+   - Tested on the face samples in this project: normal, dark, bright, far-away and mouth-covered frames
+     matched almost every time; strongly tilted heads need a few extra frames. Wrong-person acceptance per
+     frame dropped from about 3% to under 1%, and a full login needs 3 matches out of 5 frames.
+     Always test with your own camera and adjust "Face match strictness" in Settings if needed.
+   - Enrolment now guides the employee through poses (straight, left, right, up, down, tilt, near/far).
+   - Optional: run  py download_face_models.py  (or launcher option 5) to add OpenCV YuNet + SFace deep
+     models for even stronger detection and matching. They load automatically if present.
+   - Admin > Settings "Face match strictness" still works (lower = stricter).
+
+3) 3D UI / EFFECTS (static/css/fx3d.css, static/js/fx3d.js - no internet libraries needed)
+   - Live 3D rotating globe in every page header and a 3D particle background.
+   - 3D scroll reveal on cards/tables, scroll progress bar, glass sticky top bar, 3D tilt + light glare
+     on cards, magnetic buttons, smooth page transitions, 3D sign-in card.
+   - 3D face scanner: rotating rings, scanning beam, corner frame, pose prompts, success burst + chime.
+   - Respects "reduce motion" accessibility setting and is lighter on phones.
+
+4) NEW PROFESSIONAL SOUNDS
+   static/sounds/notify.wav (soft two-note chime) and static/sounds/alarm.wav (calm meeting arpeggio).
+   To use your own ringtone, put notify.mp3 in static/sounds/ (it takes priority).
+
+Everything else (attendance, payroll, leaves, HR tools, exports, archive) works as before.

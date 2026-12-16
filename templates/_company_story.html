@@ -1,0 +1,119 @@
+{# Company story shown under the login screens. Edit the text here to match your organisation. #}
+<div class="story">
+
+<section class="st-about" id="about">
+  <div class="st-wrap st-two">
+    <div class="st-text">
+      <span class="st-tag fa-rv">About the company</span>
+      <h2 class="st-title fa-rv">Attendance that knows who is at the door.</h2>
+      <p class="st-lead" data-words>FaceAttend is a workforce platform that puts attendance, onboarding, leave, payroll and performance in one place. Every employee is recognised by their face, every record has a name and a time, and every account is approved by two people before it goes live. HR and administrators stop chasing registers and start seeing the whole organisation at a glance.</p>
+      <div class="st-pills fa-rv">
+        <span>Face-verified check-in and check-out</span><span>HR-issued logins</span><span>Two-step approval</span><span>Department-wise access</span><span>10-year records archive</span>
+      </div>
+    </div>
+    <div class="st-photos fa-rv fa-rv-right" data-tilt-scene>
+      <figure class="st-ph st-ph-1" data-depth="1.2"><img loading="lazy" src="{{ url_for('static', filename='img/lobby-glass.jpg') }}" alt="Modern office lobby"></figure>
+      <figure class="st-ph st-ph-2" data-depth="2.6"><img loading="lazy" src="{{ url_for('static', filename='img/floor-lounge.jpg') }}" alt="Team working together"></figure>
+      <figure class="st-ph st-ph-3" data-depth="3.4"><img loading="lazy" src="{{ url_for('static', filename='img/plant-light.jpg') }}" alt="Bright meeting room"></figure>
+    </div>
+  </div>
+</section>
+
+<section class="st-numbers">
+  <div class="st-wrap">
+    <div class="st-stats">
+      <div class="st-stat fa-rv" style="--i:0"><b data-count="50">50</b><span>face samples captured per person, so recognition holds up in any light</span></div>
+      <div class="st-stat fa-rv" style="--i:1"><b data-count="3">3</b><span>workspaces: Employee, HR and Admin, each with its own tools</span></div>
+      <div class="st-stat fa-rv" style="--i:2"><b data-count="2">2</b><span>approvals, HR first and then Admin, before anyone can sign in</span></div>
+      <div class="st-stat fa-rv" style="--i:3"><b data-count="10" data-suffix=" yrs">10 yrs</b><span>of records kept for employees who have left</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="st-how" id="how">
+  <div class="st-wrap st-how-grid">
+    <div class="st-how-stick">
+      <span class="st-tag">How it works</span>
+      <h2 class="st-title">From first login to daily check-in.</h2>
+      <div class="st-deck" data-deck aria-hidden="true">
+        <div class="st-card" data-step="0"><i>{{ icon('file') }}</i><b>HR creates the login</b><small>Username, password and department</small></div>
+        <div class="st-card" data-step="1"><i>{{ icon('profile') }}</i><b>Employee adds details</b><small>Profile form and CV upload</small></div>
+        <div class="st-card" data-step="2"><i>{{ icon('employees') }}</i><b>Face registration</b><small>50 samples from the webcam</small></div>
+        <div class="st-card" data-step="3"><i>{{ icon('approvals') }}</i><b>HR reviews</b><small>Details, CV and face checked</small></div>
+        <div class="st-card" data-step="4"><i>{{ icon('admins') }}</i><b>Admin approves</b><small>Final approval, then access opens</small></div>
+        <div class="st-card" data-step="5"><i>{{ icon('clock') }}</i><b>Daily check-in</b><small>Face scan in, face scan out</small></div>
+      </div>
+    </div>
+    <ol class="st-steps">
+      <li data-step="0"><h3>HR creates the login</h3><p>Employees never choose their own credentials. HR sets a username and password for the right department and shares them in person.</p></li>
+      <li data-step="1"><h3>The employee fills in their profile</h3><p>After the first sign-in they enter their details and upload a CV. The profile is filled from the CV automatically, so nothing is typed twice.</p></li>
+      <li data-step="2"><h3>The face is registered</h3><p>The camera captures 50 samples from different angles. They are stored securely and used for every future sign-in and attendance scan.</p></li>
+      <li data-step="3"><h3>HR reviews the profile</h3><p>HR checks the details, the CV and the face samples, then approves or sends the profile back.</p></li>
+      <li data-step="4"><h3>The administrator gives final approval</h3><p>Only after the second approval does the account open. Access can be revoked at any time by the main administrator.</p></li>
+      <li data-step="5"><h3>Attendance becomes one look at the camera</h3><p>Check in when you arrive, check out when you leave. Working hours, late arrivals and short days are recorded automatically.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="st-roles">
+  <div class="st-wrap">
+    <div class="st-head"><span class="st-tag fa-rv">Three workspaces</span><h2 class="st-title fa-rv">One system, built around who you are.</h2></div>
+    <div class="st-role-grid">
+      <article class="st-role fa-rv" style="--i:0;--c:#0a64b0" data-tilt>
+        <div class="st-role-img"><img loading="lazy" src="{{ url_for('static', filename='img/hero-person.jpg') }}" alt=""></div>
+        <h3>Employee</h3><p>Check in with your face, see your hours, request leave or work from home, follow tasks and read your payslip.</p>
+        <a class="btn small" href="{{ url_for('login') }}">Employee sign in</a>
+      </article>
+      <article class="st-role fa-rv" style="--i:1;--c:#4a3fb5" data-tilt>
+        <div class="st-role-img"><img loading="lazy" src="{{ url_for('static', filename='img/office-wide.jpg') }}" alt=""></div>
+        <h3>HR</h3><p>Create employee logins, review CVs, run recruitment, manage shifts, expenses, leave and performance reviews.</p>
+        <a class="btn small" href="{{ url_for('hr.login') }}">HR sign in</a>
+      </article>
+      <article class="st-role fa-rv" style="--i:2;--c:#0f5c4d" data-tilt>
+        <div class="st-role-img"><img loading="lazy" src="{{ url_for('static', filename='img/lobby-glass.jpg') }}" alt=""></div>
+        <h3>Admin</h3><p>Give final approval, see live attendance, manage departments, locations, salaries, announcements and the audit log.</p>
+        <a class="btn small" href="{{ url_for('admin_login') }}">Admin sign in</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="st-trust">
+  <div class="st-wrap st-two">
+    <div>
+      <span class="st-tag fa-rv">Trust and privacy</span>
+      <h2 class="st-title fa-rv">Careful with people's data.</h2>
+      <p class="st-lead2 fa-rv">Employees only see their own department. Every important action is written to an activity log. Backups and a ten-year archive keep records safe when someone leaves.</p>
+    </div>
+    <ul class="st-checks">
+      <li class="fa-rv" style="--i:0">{{ icon('check') }}Face match is required for every employee sign-in</li>
+      <li class="fa-rv" style="--i:1">{{ icon('check') }}Department-wise access, other teams stay private</li>
+      <li class="fa-rv" style="--i:2">{{ icon('check') }}Activity log for approvals, resets and deletions</li>
+      <li class="fa-rv" style="--i:3">{{ icon('check') }}Database backups and 10-year employee archive</li>
+    </ul>
+  </div>
+</section>
+
+<section class="st-team">
+  <div class="st-wrap">
+    <span class="st-tag fa-rv">The team</span>
+    <h2 class="st-title fa-rv">Made by 7th H.</h2>
+    <p class="st-lead2 fa-rv">FaceAttend was designed and built by the students of 7th H, including:</p>
+    <ul class="st-people">
+      <li class="fa-rv" style="--i:0" data-tilt><img src="{{ url_for('static', filename='img/team/muzammil.jpg') }}" alt="Muzammil"><b>Muzammil</b></li>
+      <li class="fa-rv" style="--i:1" data-tilt><img src="{{ url_for('static', filename='img/team/hassan.jpg') }}" alt="Hassan"><b>Hassan</b></li>
+      <li class="fa-rv" style="--i:2" data-tilt><img src="{{ url_for('static', filename='img/team/kaleem.jpg') }}" alt="Kaleem"><b>Kaleem</b></li>
+      <li class="fa-rv" style="--i:3" data-tilt><img src="{{ url_for('static', filename='img/team/maheen.jpg') }}" alt="Maheen"><b>Maheen</b></li>
+      <li class="fa-rv" style="--i:4" data-tilt><img src="{{ url_for('static', filename='img/team/ahmed.jpg') }}" alt="Muhammal Ali Rao"><b>Muhammal Ali Rao</b></li>
+    </ul>
+  </div>
+</section>
+
+<footer class="st-foot">
+  <div class="st-wrap st-foot-in">
+    <div><b>Face<span>Attend</span></b><p class="st-made">Made by 7th H · Muzammil, Hassan, Kaleem, Maheen, Muhammal Ali Rao</p>
+    <p>Need an account? Your username and password come from HR. Ask your HR team to create your login.</p></div>
+    <a class="btn" href="#top" data-top>Back to sign in ↑</a>
+  </div>
+</footer>
+</div>

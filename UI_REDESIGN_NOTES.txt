@@ -1,0 +1,97 @@
+=====================================================================
+ FaceAttend — UI / UX REDESIGN NOTES  (December 2026)
+=====================================================================
+
+WHAT THIS IS
+------------
+A complete front-end polish of the whole system. The old "FaceAttend"
+branding is fully removed and replaced with **FaceAttend**. All heavy
+3D animation layers (particle globe background, tilting cards, magnetic
+buttons, rotating hero globes, floating sign-in theatre) have been
+removed and replaced with a calm, professional look that matches the
+reference screenshots.
+
+Roman Urdu summary:
+- FaceAttend ka naam har jagah se khatam kar ke FaceAttend kar diya.
+- Fazool 3D animations (globe, particles, tilt, ripple, page-delay) khatam.
+- Employee login ke baad face verification ab picture-3 jaisa light
+  console hai: camera + check-in card + recent logs + month stats.
+- Dashboards (Admin / Employee / HR) ab clean navy sidebar + white
+  cards + blue accent wale layout par hain.
+- 6 themes (Light/Dark/Blue/Purple/Red/Gold) waisa hi kaam karti hain,
+  lekin ab calm hain (no neon glow / floating orbs).
+
+WHAT CHANGED (file by file)
+---------------------------
+TEMPLATES
+  templates/public_base.html        - cleaned sign-in layout, removed the
+                                      3D stage/orbits/particles/sparks markup,
+                                      added a `cardclass` block for the wide
+                                      face-verification card.
+  templates/face_scan.html          - NEW light "Face Recognition Attendance"
+                                      console (reference layout): console
+                                      header with live clock + System Ready,
+                                      4 month stat cards, camera card with
+                                      FACE DETECTED / MATCH badges, identity
+                                      card (name, EMP id, designation,
+                                      department, time, status) and recent
+                                      attendance logs. Same verification
+                                      logic, same API — only the UI changed.
+  templates/employee/base.html      - broken-avatar fallback for the sidebar.
+  templates/employee/dashboard.html - month label now reads "Dec 2026".
+  templates/admin/*.html,
+  templates/hr/*.html               - rebranded to FaceAttend / FaceHR,
+                                      kicker text now "FACEATTEND WORKSPACE".
+
+CSS
+  static/css/style.css              - default "signature" theme is now the
+                                      clean navy-sidebar + blue-accent look
+                                      (the reference dashboard look).
+  static/css/auth-premium.css       - rewritten: calm split sign-in, static
+                                      stat panels, simple sign-in overlay,
+                                      wide card variant for verification.
+  static/css/themes-premium.css     - rewritten: same 6 appearances, all
+                                      entrance animations, glow pulses,
+                                      floating orbs and hover theatre removed.
+                                      Autofill / contrast fixes preserved.
+  static/css/fx3d.css               - rewritten as a calm support layer:
+                                      scanner frame, onboarding steps, CV
+                                      drop, waiting loader, approvals and the
+                                      new .scan-* console styles. 3D canvas,
+                                      tilt/glare, page-leave delay removed.
+  workspace-gold.css / ca-extras.css / responsive.css - kept (already calm).
+
+JS
+  static/js/fx3d.js                 - now only: soft page fade + scanner
+                                      sound API (CAFX.tick/success/error).
+  static/js/motion.js               - only the gentle stat count-up remains;
+                                      button ripples removed.
+  static/js/auth-motion.js          - sign-in overlay only; scene tilt removed.
+  static/js/theme-switcher.js,
+  static/js/sidebar.js              - storage keys renamed to faceattend.*
+                                      (everyone starts on the new Light look).
+  workspace-hero.js / notify.js /
+  face.js / mobile.js               - unchanged behaviour, rebranded comments.
+
+BACKEND (small, UI-support only)
+  app.py                            - /login/face and /attendance/scan/<action>
+                                      now also pass scan_summary (month stats)
+                                      and scan_logs (last 5 records) to the
+                                      new face_scan console. No logic changed.
+  All brand strings in app.py / database.py / hr_portal.py /
+  enterprise_upgrade.py / reset_admin_password.py (SMS text, PWA manifest,
+  backup file names) now say FaceAttend.
+
+HOW TO RUN
+----------
+Same as before:
+  1. pip install -r requirements.txt
+  2. python app.py          (opens on http://127.0.0.1:5000)
+Look at ui-preview/ for screenshots of the new look.
+
+NOTES
+-----
+- Face data, databases, datasets and every workflow are untouched.
+- The old localStorage theme key was renamed, so everyone gets the fresh
+  Light look once; they can still pick any of the 6 themes afterwards.
+- prefs: prefers-reduced-motion is respected everywhere.

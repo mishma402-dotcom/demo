@@ -1,0 +1,129 @@
+{% extends "public_base.html" %}
+{% block title %}Build your profile - FaceAttend{% endblock %}
+{% block bodyclass %}wide-auth{% endblock %}
+{% block visual_kicker %}YOUR PROFILE • YOUR CV • YOUR FACE{% endblock %}
+{% block visual_heading %}Welcome aboard.<br>Let's build your profile.{% endblock %}
+{% block visual_description %}Upload your CV and we fill in your profile for you. Check it, then register your face.{% endblock %}
+{% block content %}
+{% set placeholder = emp.full_name in ('New employee', emp.username) %}
+<h1>Build your profile</h1>
+<p class="sub">Step 1 of 4 · Signed in as <b>@{{ emp.username }}</b> · {{ emp.department_name }}</p>
+<div class="steps steps-4"><div class="s now">1 · Details + CV</div><div class="s">2 · Face</div><div class="s">3 · HR review</div><div class="s">4 · Admin approval</div></div>
+
+<form method="POST" enctype="multipart/form-data" id="onbForm" class="onb-form" novalidate data-overlay="BUILDING YOUR PROFILE" data-overlay-sub="Saving your details and CV…">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="cv-drop" id="cvDrop" tabindex="0" role="button" aria-label="Upload your CV">
+    <input type="file" name="cv_file" id="cvFile" accept=".pdf,.doc,.docx" hidden>
+    <div class="cv-drop-3d" aria-hidden="true"><span class="sheet s1"></span><span class="sheet s2"></span><span class="sheet s3"></span><span class="scanline"></span></div>
+    <div class="cv-drop-copy">
+      <b id="cvTitle">{% if emp.cv_path %}CV uploaded ✓ (upload again to replace){% else %}Upload your CV (required){% endif %}</b>
+      <span id="cvSub">Drop a PDF, DOC or DOCX here, or click to choose. Your profile fills in automatically.</span>
+    </div>
+    <div class="cv-progress" id="cvProg" hidden><i></i></div>
+  </div>
+  <div class="cv-result" id="cvResult" hidden></div>
+
+  <div class="onb-grid">
+    <label class="field">Full name *<input name="full_name" id="f_full_name" required maxlength="120" value="{{ '' if placeholder else (emp.full_name or '') }}"></label>
+    <label class="field">Phone *<input name="phone" id="f_phone" required maxlength="40" inputmode="tel" placeholder="03001234567" value="{{ emp.phone or '' }}"></label>
+    <label class="field">Email<input name="email" id="f_email" type="email" maxlength="254" value="{{ emp.email or '' }}"></label>
+    <label class="field">Designation<input name="designation" id="f_designation" maxlength="100" value="{{ emp.designation or '' }}"></label>
+    <label class="field span2">Address<input name="address" id="f_address" maxlength="200" value="{{ emp.address or '' }}"></label>
+    <label class="field span2">Skills<textarea name="skills" id="f_skills" rows="2" maxlength="1000">{{ emp.skills or '' }}</textarea></label>
+    <label class="field">Education<textarea name="education" id="f_education" rows="2" maxlength="300">{{ emp.education or '' }}</textarea></label>
+    <label class="field">Experience<textarea name="experience" id="f_experience" rows="2" maxlength="1500">{{ emp.experience or '' }}</textarea></label>
+    <label class="field span2">Short summary<textarea name="bio" id="f_bio" rows="2" maxlength="1000">{{ emp.bio or '' }}</textarea></label>
+    <label class="field">LinkedIn<input name="social_linkedin" id="f_social_linkedin" maxlength="500" placeholder="https://linkedin.com/in/…" value="{{ emp.social_linkedin or '' }}"></label>
+    <label class="field">Website / portfolio<input name="social_website" id="f_social_website" maxlength="500" value="{{ emp.social_website or '' }}"></label>
+    <label class="field span2">Recovery nickname (optional, helps if you forget your password)<input name="nickname" maxlength="40" value="{{ emp.nickname or '' }}"></label>
+  </div>
+
+  <div class="pic-optional">
+    <div class="pic-preview" id="picPrev">{% if emp.profile_picture %}<img src="{{ url_for('profile_picture', emp_id=emp.id) }}" alt="">{% else %}<span>+</span>{% endif %}</div>
+    <div>
+      <b>Profile picture <span class="badge gray">optional now</span></b>
+      <p class="muted">You can skip this for now. After your account is approved, a profile picture becomes compulsory.</p>
+      <input type="file" name="profile_picture" id="picFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+    </div>
+  </div>
+
+  <button class="btn mt-2 magnetic" type="submit" id="onbSubmit">Save profile &amp; continue to face scan →</button>
+</form>
+<div class="links"><a href="{{ url_for('logout') }}">Log out</a></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var drop = document.getElementById('cvDrop'), file = document.getElementById('cvFile'),
+      title = document.getElementById('cvTitle'), sub = document.getElementById('cvSub'),
+      prog = document.getElementById('cvProg'), result = document.getElementById('cvResult');
+  var hasCv = {{ 'true' if emp.cv_path else 'false' }};
+  var labels = {full_name:'Name', email:'Email', phone:'Phone', designation:'Designation', address:'Address',
+    skills:'Skills', education:'Education', experience:'Experience', bio:'Summary', social_linkedin:'LinkedIn', social_website:'Website'};
+
+  function fill(fields) {
+    var filled = 0;
+    Object.keys(labels).forEach(function (k) {
+      var el = document.getElementById('f_' + k), v = (fields[k] || '').trim();
+      if (!el || !v || (k === 'full_name' && (v === 'New employee' || v === '{{ emp.username }}'))) return;
+      if (el.value.trim() === '' || el.dataset.auto === '1') {
+        el.value = v; el.dataset.auto = '1'; filled++;
+        el.classList.remove('auto-filled'); void el.offsetWidth; el.classList.add('auto-filled');
+      }
+    });
+    return filled;
+  }
+  async function upload(f) {
+    if (!f) return;
+    if (!/\.(pdf|docx?|DOCX?|PDF)$/.test(f.name)) { title.textContent = 'Please choose a PDF, DOC or DOCX file'; return; }
+    drop.classList.add('scanning'); prog.hidden = false; title.textContent = 'Reading your CV…'; sub.textContent = f.name;
+    var body = new FormData(); body.append('cv_file', f);
+    try {
+      var r = await fetch('{{ url_for("api_onboarding_cv") }}', {method: 'POST', body: body, credentials: 'same-origin',
+        headers: {'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content}});
+      var d = await r.json();
+      if (!d.ok) throw new Error(d.error || 'Upload failed');
+      hasCv = true; file.value = '';
+      var n = fill(d.fields || {});
+      drop.classList.add('done');
+      title.textContent = 'CV uploaded ✓  ' + (d.filename || '');
+      sub.textContent = 'Click to replace it with another file.';
+      result.hidden = false;
+      var found = (d.found || []).map(function (k) { return labels[k]; }).filter(Boolean);
+      result.innerHTML = d.text_found
+        ? '<b>Profile created from your CV.</b> Found: ' + (found.length ? found.join(', ') : 'no clear details') +
+          '. ' + n + ' field(s) filled in below. Please check them and complete anything missing.'
+        : '<b>CV saved.</b> We could not read text from this file (it may be a scanned image). Please type your details below.';
+    } catch (e) {
+      title.textContent = e.message; drop.classList.add('error');
+      setTimeout(function () { drop.classList.remove('error'); }, 1600);
+    } finally { drop.classList.remove('scanning'); prog.hidden = true; }
+  }
+  drop.addEventListener('click', function () { file.click(); });
+  drop.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  file.addEventListener('change', function () { upload(file.files[0]); });
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('drag'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('drag'); }); });
+  drop.addEventListener('drop', function (e) { if (e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+  document.querySelectorAll('.onb-grid input, .onb-grid textarea').forEach(function (el) {
+    el.addEventListener('input', function () { el.dataset.auto = '0'; });
+  });
+  var pic = document.getElementById('picFile'), prev = document.getElementById('picPrev');
+  pic.addEventListener('change', function () {
+    if (!pic.files[0]) return;
+    var url = URL.createObjectURL(pic.files[0]);
+    prev.innerHTML = '<img src="' + url + '" alt="">';
+  });
+  document.getElementById('onbForm').addEventListener('submit', function (e) {
+    var name = document.getElementById('f_full_name').value.trim(), phone = document.getElementById('f_phone').value.replace(/\D/g, '');
+    var msg = '';
+    if (!hasCv) msg = 'Please upload your CV first.';
+    else if (name.length < 3) msg = 'Please enter your full name.';
+    else if (phone.length < 10 || phone.length > 15) msg = 'Enter a valid phone number (10 to 15 digits).';
+    if (msg) { e.preventDefault(); result.hidden = false; result.className = 'cv-result bad'; result.textContent = msg; result.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+  });
+})();
+</script>
+{% endblock %}

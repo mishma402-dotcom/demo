@@ -1,0 +1,63 @@
+{% from "_icons.html" import icon, brandmark %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="{{ csrf_token() }}">
+<title>{% block title %}FaceAttend{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% include "_head_common.html" %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fa-pro.css', v='6') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/fa-auth.css', v='6') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/premium-ui.css', v='20261215') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/cyber.css', v='5') }}">
+</head>
+<body class="auth-page {% block bodyclass %}{% endblock %}">
+<div class="fa-progress" aria-hidden="true"></div>
+<header class="pa-nav">
+  <a class="pa-brand" href="{{ url_for('login') }}">{{ brandmark() }}<span>Face<em>Attend</em></span></a>
+  <nav class="pa-roles" aria-label="Choose your workspace">
+    <a href="{{ url_for('login') }}" data-role="employee">{{ icon('profile') }}Employee</a>
+    <a href="{{ url_for('hr.login') }}" data-role="hr">{{ icon('employees') }}HR</a>
+    <a href="{{ url_for('admin_login') }}" data-role="admin">{{ icon('admins') }}Admin</a>
+  </nav>
+  <a class="pa-about" href="#about">About the company</a>
+</header>
+
+<main class="pa-hero">
+  <div class="pa-orb pa-orb-a" aria-hidden="true"></div><div class="pa-orb pa-orb-b" aria-hidden="true"></div>
+  <section class="pa-copy" aria-label="FaceAttend workplace">
+    <span class="pa-kicker">{% block visual_kicker %}People, purpose, progress{% endblock %}</span>
+    <h2>{% block visual_heading %}Great teams<br>build great things.{% endblock %}</h2>
+    <p>{% block visual_description %}A smarter, simpler workspace for your people and your organisation.{% endblock %}</p>
+    <div class="pa-stage" data-tilt-scene aria-hidden="true">
+      <div class="pa-photo" data-depth="1">
+        <img src="{% block visual_image_src %}{{ url_for('static', filename='img/hero-person.jpg') }}{% endblock %}" alt="{% block visual_image_alt %}Professional workplace portrait{% endblock %}" fetchpriority="high">
+        <div class="pa-face"><i></i><i></i><i></i><i></i><span class="pa-beam"></span></div>
+      </div>
+      <div class="pa-chip pa-chip-a" data-depth="2.4"><b>Face verified</b><small>Match 98.6% · 09:02 AM</small></div>
+      <div class="pa-chip pa-chip-b" data-depth="3.2"><b>Today's attendance</b><strong>98.4%</strong><div class="pa-spark"><i style="--h:40%"></i><i style="--h:62%"></i><i style="--h:48%"></i><i style="--h:80%"></i><i style="--h:70%"></i><i style="--h:94%"></i></div></div>
+      <div class="pa-chip pa-chip-c" data-depth="1.8"><b>2 approvals</b><small>HR → Admin</small></div>
+    </div>
+  </section>
+
+  <section class="pa-panel">
+    <div class="auth-card {% block cardclass %}{% endblock %}">
+      {% with messages = get_flashed_messages(with_categories=true) %}{% for category, msg in messages %}<div class="flash {{ 'error' if category=='error' else '' }}">{{ msg }}</div>{% endfor %}{% endwith %}
+      {% block content %}{% endblock %}
+      <div class="auth-security">{{ icon('admins') }}Encrypted sign-in · FaceAttend HRMS</div>
+    </div>
+    <a class="pa-scrollcue" href="#about">Learn about the company <span aria-hidden="true">↓</span></a>
+  </section>
+</main>
+
+{% block story %}{% endblock %}
+
+<div class="signin-transition" aria-hidden="true"><div class="signin-ring"></div><div class="signin-message">Signing you in</div><div class="signin-submessage">Preparing your workspace…</div></div>
+<script src="{{ url_for('static', filename='js/auth-motion.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/face.js') }}"></script>
+{% block scripts %}{% endblock %}
+<script src="{{ url_for('static', filename='js/motion.js', v='3') }}"></script>
+<script src="{{ url_for('static', filename='js/mobile.js', v='1') }}" defer></script>
+<script src="{{ url_for('static', filename='js/fa-pro.js', v='6') }}" defer></script>
+<script src="{{ url_for('static', filename='js/scroll-fx.js', v='1') }}" defer></script>
+</body></html>

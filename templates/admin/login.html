@@ -1,0 +1,16 @@
+{% extends "public_base.html" %}
+{% block bodyclass %}pa-login admin-auth{% endblock %}
+{% block visual_image_src %}{{ url_for('static', filename='img/team/muzammil.jpg') }}{% endblock %}
+{% block visual_image_alt %}Contemporary corporate office interior{% endblock %}
+{% block visual_kicker %}Administration{% endblock %}
+{% block visual_heading %}See the whole<br>organisation at once.{% endblock %}
+{% block visual_description %}Give final approvals, watch live attendance and keep every department, salary and record under control.{% endblock %}
+{% block title %}Admin Login | FaceAttend{% endblock %}
+{% block content %}
+<div class="auth-kicker">Administrator sign in</div><h1>Administrator access</h1><p class="sub">Sign in with your authorised credentials to open the management workspace.</p>
+<form method="POST" autocomplete="off"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="field"><label for="username">Admin username</label><input id="username" type="text" name="username" placeholder="Enter admin username" required autofocus autocomplete="username"></div>
+<div class="field"><label for="password">Password</label><div class="pw"><input id="password" type="password" name="password" placeholder="Enter your password" required autocomplete="current-password"><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">Show</button></div></div>
+<button class="btn auth-submit" type="submit">Sign in securely <span aria-hidden="true">→</span></button></form>
+{% endblock %}
+{% block story %}{% include "_company_story.html" %}{% endblock %}

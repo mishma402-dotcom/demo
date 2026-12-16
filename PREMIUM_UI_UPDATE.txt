@@ -1,0 +1,52 @@
+FACEATTEND HRMS — PREMIUM UI UPDATE
+==================================
+
+WHAT CHANGED
+------------
+- Redesigned the sign-in experience for Employee, HR and Admin.
+- Reworked the shared Admin / HR / Employee workspace shell: sidebar, topbar,
+  workspace hero, forms, cards, statistics, tables, buttons and approval rows.
+- Added restrained 3D depth, gentle hover feedback, a reading progress line and
+  scroll-reveal transitions. Motion respects the browser's reduced-motion setting.
+- Added role-specific Unsplash photo sources with bundled local image fallbacks.
+  The local images remain available when the computer is offline; enhanced
+  stock photography is fetched only when an internet connection is available.
+- Updated all visible branding to FaceAttend.
+- Removed remote Google Fonts imports. The interface now uses local system font
+  stacks so initial rendering does not wait for a font CDN.
+- Preserved existing attendance, face-recognition, payroll, leave, reports,
+  messaging, archive and dashboard functionality.
+
+EMPLOYEE ACCOUNT WORKFLOW
+-------------------------
+1. HR creates the employee username and password in HR > Employee Onboarding.
+2. HR privately shares those credentials with the employee.
+3. The employee signs in, completes their profile, uploads their CV and
+   registers their face.
+4. HR reviews the completed profile and approves it.
+5. Admin reviews the HR-approved request and gives final approval.
+6. The employee account becomes active and normal face verification is required.
+
+Admin cannot issue or change employee login credentials. HR owns employee
+credential creation and the HR onboarding screen includes an HR-only recovery
+path for older CV profiles.
+
+RUN THE PROJECT
+---------------
+Windows:
+  py -m venv .venv
+  .venv\Scripts\activate
+  py -m pip install -r requirements.txt
+  py app.py
+
+macOS / Linux:
+  python3 -m venv .venv
+  source .venv/bin/activate
+  python -m pip install -r requirements.txt
+  python app.py
+
+Then open http://127.0.0.1:5000 in your browser.
+
+PROJECT CREDIT
+--------------
+Made by 7th H: Muzammil, Hassan, Kaleem, Maheen, Muhammal Ali Rao.

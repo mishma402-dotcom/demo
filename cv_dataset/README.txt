@@ -1,0 +1,1 @@
+Employee CV archive. CV files uploaded through HR > CV Upload & Review are stored here. The main admin can download them from Admin > Employee CV Dataset ZIP. Treat this folder as confidential personal data; restrict access and back it up securely.

@@ -1,0 +1,232 @@
+{% extends layout %}
+{% block title %}{{ title }} - FaceAttend{% endblock %}
+{% block cardclass %}scan-wide{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="scan-console">
+
+  <!-- console header -->
+  <div class="scan-topbar">
+    <div class="scan-title">
+      <span class="scan-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a8 8 0 0 1 8 8"/><path d="M16 11a4 4 0 0 0-8 0"/><path d="M12 11v3"/><path d="M4 11a8 8 0 0 1 1.5-4.6"/><path d="M7.5 21a9.4 9.4 0 0 0 9 0"/></svg></span>
+      <div><b>Face Recognition Attendance</b><small>{{ 'Verify your face to continue' if purpose == 'login' else ('Check in to start your day' if purpose == 'checkin' else 'Check out to finish your day') }}</small></div>
+    </div>
+    <div class="scan-clock"><small>Current date &amp; time</small><b id="scanClock">—</b></div>
+    <div class="scan-online"><span class="scan-online-dot"></span> System Ready</div>
+  </div>
+
+  {% if scan_summary %}
+  {% set _mm = {'01':'Jan','02':'Feb','03':'Mar','04':'Apr','05':'May','06':'Jun','07':'Jul','08':'Aug','09':'Sep','10':'Oct','11':'Nov','12':'Dec'}.get(scan_summary.month[5:7], '') %}
+  <!-- month stats -->
+  <div class="scan-stats">
+    <div class="scan-stat"><small>Days Present · {{ _mm }} {{ scan_summary.month[:4] }}</small><b>{{ scan_summary.days_present }}</b></div>
+    <div class="scan-stat"><small>Hours Worked</small><b>{{ scan_summary.total_seconds|hm }}</b></div>
+    <div class="scan-stat"><small>Late Days</small><b>{{ scan_summary.late_days }}</b></div>
+    <div class="scan-stat"><small>Warnings Used</small><b>{{ scan_summary.warnings }}/{{ scan_summary.max_warnings }}</b></div>
+  </div>
+  {% endif %}
+
+  <div class="scan-grid">
+    <!-- camera -->
+    <div class="scan-card scan-camera-card">
+      <div class="scan-card-head">Camera View / Scanner</div>
+      {% if purpose == 'checkout' and early %}
+      <div class="warnbox" id="earlyBox">
+          Your required working hours are not complete — <b>{{ remaining|hm }}</b> remaining.<br>
+          If you leave now this day will be recorded as <b>Short Hours</b> and the admin will see it.
+          <div class="mt-1"><label><input type="checkbox" id="earlyOk"> I understand, I want to check out early.</label></div>
+      </div>
+      {% endif %}
+      <div class="cam scan3d" id="cam">
+          <video id="video" playsinline muted></video>
+          <canvas id="overlay"></canvas>
+          <div class="scan-fx" aria-hidden="true"><span class="ring r1"></span><span class="ring r2"></span><span class="grid"></span><span class="beam"></span>
+            <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span></div>
+          <div class="placeholder" id="ph">Press “Start face scan”, then look straight at the camera.</div>
+          <div class="msg" id="msg">Ready.</div>
+          <div class="scan-badges">
+            <span class="scan-badge" id="detBadge" hidden><span class="scan-badge-dot"></span>FACE DETECTED</span>
+            <span class="scan-badge" id="matchBadge" hidden>MATCH <b id="matchPct">—</b></span>
+          </div>
+      </div>
+      <canvas id="work" style="display:none"></canvas>
+      <div class="dots" id="dots"></div>
+      <button class="btn scan-start" id="startBtn" type="button">Start face scan</button>
+      <p class="scan-note">Verifying that you are <b>{{ subject.full_name }}</b>. Move naturally — glasses or a mask are OK as long as your eyes are visible.</p>
+      {% if purpose == 'login' %}<div class="scan-links"><a href="{{ url_for('logout') }}">Cancel and go back</a></div>
+      {% else %}<div class="scan-links"><a href="{{ url_for('dashboard') }}">← Back to dashboard</a></div>{% endif %}
+    </div>
+
+    <!-- identity / result -->
+    <div class="scan-card scan-identity" id="scanIdentity">
+      <div class="scan-state" id="scanState"><span class="scan-state-dot"></span><span id="scanStateText">Ready to scan</span></div>
+      <div class="scan-person">
+        {% if subject.profile_picture %}<img class="scan-avatar" src="{{ url_for('profile_picture', emp_id=subject.id) }}" alt="" onerror="faAvatarFallback(this)">
+        {% else %}<span class="scan-avatar scan-avatar-initials">{{ (subject.full_name or '?')[:1] }}</span>{% endif %}
+        <div class="scan-person-copy">
+          <small>Name</small>
+          <b>{{ subject.full_name }}</b>
+        </div>
+      </div>
+      <div class="scan-kv">
+        <div><small>Employee ID</small><b>EMP-{{ '%04d'|format(subject.id) }}</b></div>
+        <div><small>Designation</small><b>{{ subject.designation or '—' }}</b></div>
+        <div><small>Department</small><b>{{ subject.department_name or '—' }}</b></div>
+        <div><small>{{ 'Verified at' if purpose != 'checkin' else 'Check-in time' }}</small><b id="scanTime">—</b></div>
+      </div>
+      <div class="scan-result-row">
+        <small>Status</small>
+        <span class="scan-status-badge" id="scanBadge">{{ 'CHECK-IN' if purpose == 'checkin' else ('CHECK-OUT' if purpose == 'checkout' else 'VERIFY') }}</span>
+      </div>
+    </div>
+
+    <!-- recent logs -->
+    {% if scan_logs %}
+    <div class="scan-card scan-logs-card">
+      <div class="scan-card-head">Recent Attendance Logs</div>
+      <ul class="scan-logs">
+        {% for r in scan_logs %}
+        <li>
+          <div class="scan-log-top">
+            <span class="scan-log-date">{{ r.work_date }}</span>
+            <span class="scan-log-badge {{ 'good' if r.status_class == 'ok' else ('warn' if r.status_class == 'warn' else 'idle') }}">{{ r.status }}</span>
+          </div>
+          <div class="scan-log-time">In {{ r.check_in_time[:5] }} {{ r.check_in_time[-2:] }} · Out {{ '—' if r.check_out_time == '—' else (r.check_out_time[:5] ~ ' ' ~ r.check_out_time[-2:]) }}</div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* if the profile picture is missing, show the first letter instead */
+function faAvatarFallback(img) {
+    var s = document.createElement('span');
+    s.className = 'scan-avatar scan-avatar-initials';
+    s.textContent = ({{ (subject.full_name or '?')|tojson }}.trim()[0] || '?').toUpperCase();
+    img.replaceWith(s);
+}
+</script>
+{% if layout != 'public_base.html' %}<script src="{{ url_for('static', filename='js/face.js') }}"></script>{% endif %}
+<script>
+const PURPOSE = "{{ purpose }}", EARLY = {{ 'true' if early else 'false' }};
+const video = document.getElementById('video'), overlay = document.getElementById('overlay'),
+      work = document.getElementById('work'), msg = document.getElementById('msg'),
+      cam = document.getElementById('cam'), ph = document.getElementById('ph'),
+      dots = document.getElementById('dots'), btn = document.getElementById('startBtn');
+const stateText = document.getElementById('scanStateText'), stateBox = document.getElementById('scanState'),
+      identity = document.getElementById('scanIdentity'), badge = document.getElementById('scanBadge'),
+      detBadge = document.getElementById('detBadge'), matchBadge = document.getElementById('matchBadge'),
+      matchPct = document.getElementById('matchPct'), timeEl = document.getElementById('scanTime');
+const texts = {
+    no_face: "No face detected — look at the camera.",
+    multiple_faces: "More than one face detected — only you should be visible.",
+    no_model: "Face model is not ready. Please contact the admin.",
+    not_enrolled: "No face data is registered for this account. Please ask the admin to reset your face registration.",
+    blurry: "Moving fast… hold still for a second.",
+    uncertain: "Almost there… look towards the camera.",
+    mismatch: "Face not recognised…",
+    match: "Face recognised ✓ hold on…"
+};
+
+/* live clock in the console header */
+(function () {
+    const el = document.getElementById('scanClock'), t = document.getElementById('scanTime');
+    function tick() {
+        const d = new Date();
+        const p = n => String(n).padStart(2, '0');
+        const stamp = p(d.getDate()) + ' ' + d.toLocaleString('en', { month: 'short' }) + ' ' + d.getFullYear()
+            + ', ' + p(d.getHours() % 12 || 12) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + ' ' + (d.getHours() < 12 ? 'AM' : 'PM');
+        if (el) el.textContent = stamp;
+        if (t && t.textContent === '—') t.textContent = stamp;
+    }
+    tick(); setInterval(tick, 1000);
+})();
+
+function drawDots(n, total) {
+    dots.innerHTML = '';
+    for (let i = 0; i < total; i++) dots.innerHTML += '<i class="' + (i < n ? 'on' : '') + '"></i>';
+}
+drawDots(0, 3);
+
+function setConsole(state) {
+    // state: scan | match | mismatch | verified | failed
+    stateBox.className = 'scan-state' + (state === 'verified' ? ' ok' : (state === 'failed' ? ' bad' : ''));
+    identity.classList.toggle('verified', state === 'verified');
+    identity.classList.toggle('failed', state === 'failed');
+    detBadge.hidden = !(state === 'match' || state === 'mismatch' || state === 'scan');
+    matchBadge.hidden = state === 'verified' ? false : !(state === 'match' || state === 'mismatch');
+    detBadge.classList.toggle('is-on', state === 'match' || state === 'scan');
+    matchBadge.classList.toggle('is-on', state === 'match');
+    matchBadge.classList.toggle('is-bad', state === 'mismatch');
+    if (state === 'scan') { matchBadge.hidden = true; }
+    if (state === 'match') matchPct.textContent = 'OK';
+    if (state === 'mismatch') matchPct.textContent = 'NO';
+    if (state === 'verified') {
+        stateText.textContent = (PURPOSE === 'checkout' ? 'CHECK-OUT SUCCESSFUL' : (PURPOSE === 'checkin' ? 'CHECK-IN SUCCESSFUL' : 'VERIFICATION SUCCESSFUL'));
+        badge.textContent = 'SUCCESS ✓'; badge.className = 'scan-status-badge ok';
+        matchBadge.hidden = false; matchBadge.classList.add('is-on'); matchBadge.classList.remove('is-bad'); matchPct.textContent = 'OK';
+    } else if (state === 'failed') {
+        stateText.textContent = 'Verification failed';
+        badge.textContent = 'FAILED'; badge.className = 'scan-status-badge bad';
+    } else if (state === 'match') {
+        stateText.textContent = 'Face recognised — completing…';
+    } else if (state === 'mismatch') {
+        stateText.textContent = 'Face not recognised — keep looking at the camera.';
+    }
+}
+
+btn.onclick = async () => {
+    if (EARLY && !document.getElementById('earlyOk').checked) {
+        msg.textContent = 'Please tick the box above to check out early.'; return;
+    }
+    btn.disabled = true;
+    setConsole('scan');
+    stateText.textContent = 'Scanning…';
+    badge.textContent = 'SCANNING'; badge.className = 'scan-status-badge idle';
+    try {
+        await CameraKit.start(video);
+        ph.style.display = 'none'; btn.style.display = 'none'; cam.classList.add('live');
+        if (EARLY) document.getElementById('earlyOk').disabled = true;
+        running = true; loop();
+    } catch (e) { ph.textContent = e.message; btn.disabled = false; stateText.textContent = 'Camera unavailable'; }
+};
+
+let running = false;
+
+async function loop() {
+    while (running) {
+        if (video.readyState >= 2 && video.videoWidth) {
+            const body = { purpose: PURPOSE, image: CameraKit.frame(video, work, 560, 0.85) };
+            if (EARLY) body.early_ok = true;
+            const res = await CameraKit.post('/api/face/verify', body);
+            if (res.redirect && (res._status === 401 || res.state === 'locked' || res.state === 'verified' || res.state === 'blocked')) {
+                running = false; CameraKit.stop(video);
+                if (res.state === 'verified') { cam.className = 'cam scan3d ok complete'; msg.textContent = (res.message || 'Verified'); drawDots(3, 3); setConsole('verified'); if (window.CAFX) CAFX.success(); }
+                else { cam.className = 'cam scan3d bad'; msg.textContent = res.error || res.message || 'Failed'; setConsole('failed'); if (window.CAFX) CAFX.error(); }
+                setTimeout(() => location.href = res.redirect, res.state === 'verified' ? 900 : 1800);
+                return;
+            }
+            if (res.state === 'locked') {          // check-in/out: just let them retry
+                cam.className = 'cam scan3d bad'; msg.textContent = res.error; setConsole('failed'); running = false; CameraKit.stop(video);
+                btn.style.display = ''; btn.disabled = false; btn.textContent = 'Try again';
+                ph.style.display = 'flex'; ph.textContent = res.error; return;
+            }
+            CameraKit.box(overlay, video, res, res.state === 'match' ? '#22c55e' : (res.state === 'mismatch' ? '#dc2626' : '#f59e0b'));
+            cam.className = 'cam scan3d live ' + (res.state === 'match' ? 'ok' : (res.state === 'mismatch' ? 'bad' : ''));
+            msg.textContent = texts[res.state] || res.error || '';
+            drawDots(res.streak || 0, res.needed || 3);
+            if (res.state === 'match') setConsole('match');
+            else if (res.state === 'mismatch') setConsole('mismatch');
+            else { setConsole('scan'); stateText.textContent = texts[res.state] || 'Scanning…'; }
+        }
+        await CameraKit.sleep(240);
+    }
+}
+</script>
+{% endblock %}

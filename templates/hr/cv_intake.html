@@ -1,0 +1,111 @@
+{% extends "hr/base.html" %}
+{% block title %}Employee Onboarding{% endblock %}
+{% block heading %}Employee Onboarding{% endblock %}
+{% block content %}
+<div class="flow-track reveal" aria-label="Onboarding flow">
+  <div class="flow-step now"><b>1</b><span>HR creates login</span></div>
+  <div class="flow-step"><b>2</b><span>Employee: details + CV</span></div>
+  <div class="flow-step"><b>3</b><span>Employee: face scan</span></div>
+  <div class="flow-step"><b>4</b><span>HR review</span></div>
+  <div class="flow-step"><b>5</b><span>Admin final approval</span></div>
+  <div class="flow-step"><b>6</b><span>Profile photo required</span></div>
+</div>
+
+<section class="panel reveal tilt-card">
+  <h2>Create an employee login</h2>
+  <p class="muted">You create the username and password and give them to the employee privately. The employee signs in at the
+     employee login page, enters their own details, uploads a CV (their profile fills in automatically from it) and registers their face.
+     A profile picture is optional at sign-up and becomes compulsory after approval.</p>
+  <form method="post" class="form-grid" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Username<input name="username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9._]{3,40}" placeholder="e.g. ali.raza"></label>
+    <label>Password
+      <span class="pw-row"><input name="password" id="hrNewPw" type="text" required minlength="8" value="{{ suggested }}">
+      <button class="btn small secondary" type="button" id="hrGenPw" title="Generate a new strong password">New</button>
+      <button class="btn small secondary" type="button" id="hrCopyPw" title="Copy password">Copy</button></span>
+    </label>
+    <label>Department<select name="department_id" required><option value="">Choose department</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
+    <label>Designation (optional)<input name="designation" maxlength="80" placeholder="e.g. Accounts Officer"></label>
+    <div><button class="btn primary magnetic" type="submit">Create employee login</button></div>
+  </form>
+</section>
+
+<section class="panel reveal">
+  <h2>Onboarding employees ({{ rows|length }})</h2>
+  <div class="table-wrap"><table><thead><tr><th>Employee</th><th>Department</th><th>Stage</th><th>CV &amp; details</th><th>HR review</th></tr></thead><tbody>
+  {% for e in rows %}<tr>
+    <td>
+      <div class="who-cell">
+        {% if e.profile_picture %}<img class="mini-avatar" src="{{ url_for('profile_picture', emp_id=e.id) }}" alt="">{% else %}<span class="mini-avatar initials">{{ (e.full_name if e.full_name != 'New employee' else e.username)[:1]|upper }}</span>{% endif %}
+        <div><b>{{ e.full_name if e.full_name != 'New employee' else '(not filled yet)' }}</b><div class="table-subtext">@{{ e.username }}{% if e.phone %} · {{ e.phone }}{% endif %}</div></div>
+      </div>
+    </td>
+    <td>{{ e.department or '—' }}{% if e.designation %}<div class="table-subtext">{{ e.designation }}</div>{% endif %}</td>
+    <td>
+      {% if e.status == 'pending' and e.hr_approved %}<span class="badge green">With Admin</span>
+      {% elif e.status == 'pending' %}<span class="badge violet">Ready for your review</span>
+      {% elif e.status == 'profile_pending' %}<span class="badge gray">Filling details + CV</span>
+      {% elif e.status == 'face_pending' %}<span class="badge gray">Registering face ({{ e.samples_captured or 0 }}/{{ SAMPLES_NEEDED }})</span>
+      {% elif e.status == 'approved' %}<span class="badge ok">Active</span>
+      {% else %}<span class="badge bad">Rejected</span>{% endif %}
+    </td>
+    <td>
+      {% if e.cv_path %}<a href="{{ url_for('hr.cv_download', emp_id=e.id) }}" target="_blank" rel="noopener">Open CV</a>{% else %}<span class="muted">No CV yet</span>{% endif %}
+      {% if e.email or e.skills or e.education or e.experience or e.bio %}
+      <details class="cv-details"><summary>Profile from CV</summary>
+        <dl>
+          {% if e.email %}<dt>Email</dt><dd>{{ e.email }}</dd>{% endif %}
+          {% if e.address %}<dt>Address</dt><dd>{{ e.address }}</dd>{% endif %}
+          {% if e.skills %}<dt>Skills</dt><dd>{{ e.skills }}</dd>{% endif %}
+          {% if e.education %}<dt>Education</dt><dd>{{ e.education }}</dd>{% endif %}
+          {% if e.experience %}<dt>Experience</dt><dd style="white-space:pre-line">{{ e.experience }}</dd>{% endif %}
+          {% if e.bio %}<dt>Summary</dt><dd>{{ e.bio }}</dd>{% endif %}
+          {% if e.social_linkedin %}<dt>LinkedIn</dt><dd><a href="{{ e.social_linkedin }}" target="_blank" rel="noopener noreferrer">{{ e.social_linkedin }}</a></dd>{% endif %}
+        </dl>
+      </details>
+      {% endif %}
+    </td>
+    <td>
+      {% if e.cv_path and not e.created_by_hr and not e.admin_credentials_set and e.status in ('profile_pending', 'face_pending', 'pending') %}
+      <details class="cv-details"><summary>Issue employee login as HR</summary>
+        <form method="post" action="{{ url_for('hr.cv_intake_credentials', emp_id=e.id) }}" style="display:grid;gap:7px;margin-top:8px;max-width:260px">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input name="username" value="{{ e.username }}" required minlength="3" maxlength="40" aria-label="Employee username">
+          <input name="password" type="password" required minlength="8" placeholder="New password (8+ characters)" aria-label="Employee password">
+          <button class="btn small" type="submit">Issue credentials</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if e.status == 'pending' and not e.hr_approved %}
+      <form method="post" action="{{ url_for('hr.cv_intake_review', emp_id=e.id) }}" style="display:flex;gap:8px;flex-wrap:wrap">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn small" name="decision" value="approve">Approve &amp; send to Admin</button>
+        <button class="btn small danger" name="decision" value="reject" onclick="return confirm('Reject this profile?')">Reject</button></form>
+      {% elif e.hr_approved %}<span class="badge green">Approved{% if e.hr_reviewed_by %} · {{ e.hr_reviewed_by }}{% endif %}</span>
+      {% elif e.status in ('profile_pending', 'face_pending') %}
+        <span class="muted">Waiting for the employee</span>
+        {% if e.created_by_hr %}
+        <details class="cv-details"><summary>Reset password</summary>
+          <form method="post" action="{{ url_for('hr.onboarding_reset_password', emp_id=e.id) }}" style="display:flex;gap:6px;margin-top:6px">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input name="password" type="text" minlength="8" required placeholder="New password (8+)">
+            <button class="btn small secondary">Save</button></form>
+        </details>
+        {% endif %}
+      {% elif e.status == 'rejected' %}<span class="badge gray">Rejected</span>
+      {% else %}<span class="muted">—</span>{% endif %}
+    </td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No onboarding employees yet. Create a login above.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function(){
+  var pw=document.getElementById('hrNewPw');
+  function gen(){var c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#%',o='';var a=new Uint32Array(12);crypto.getRandomValues(a);for(var i=0;i<12;i++)o+=c[a[i]%c.length];return o;}
+  document.getElementById('hrGenPw').onclick=function(){pw.value=gen();pw.classList.add('flash-pop');setTimeout(function(){pw.classList.remove('flash-pop')},500);};
+  document.getElementById('hrCopyPw').onclick=function(){try{navigator.clipboard.writeText(pw.value);this.textContent='Copied';var b=this;setTimeout(function(){b.textContent='Copy'},1400);}catch(e){pw.select();}};
+})();
+</script>
+{% endblock %}

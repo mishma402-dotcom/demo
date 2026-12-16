@@ -1,0 +1,65 @@
+{% extends "public_base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Waiting for Approval - FaceAttend{% endblock %}
+{% block content %}
+{% set hr_flow = emp.created_by_hr or emp.cv_path %}
+<h1>{% if hr_flow and not emp.hr_approved and emp.status == 'pending' %}HR review{% else %}Admin approval{% endif %}</h1>
+<p class="sub">{% if hr_flow %}Step {{ 4 if emp.hr_approved else 3 }} of 4{% else %}Step 3 of 3{% endif %} · Waiting for review</p>
+{% if hr_flow %}
+<div class="steps steps-4"><div class="s done">1 · Details + CV</div><div class="s done">2 · Face</div>
+  <div class="s {{ 'done' if emp.hr_approved else 'now' }}">3 · HR review</div><div class="s {{ 'now' if emp.hr_approved else '' }}">4 · Admin approval</div></div>
+{% else %}
+<div class="steps"><div class="s done">1 · Details</div><div class="s done">2 · Face</div><div class="s now">3 · Approval</div></div>
+{% endif %}
+
+<div class="waitbox" id="wait">
+    {% if emp.status == 'approved' %}
+    <div class="big-icon ok pop-3d">{{ icon('check') }}</div>
+    <h2>Approved</h2>
+    <p class="muted">Your account has been approved. Log in with your username, password and face.
+    {% if not emp.profile_picture %}<br><b>Next:</b> upload your profile picture (it is required before you can use the dashboard).{% endif %}</p>
+    <a class="btn mt-2" href="{{ url_for('waiting_continue') }}">Log in now</a>
+    {% elif emp.status == 'rejected' %}
+    <div class="big-icon bad">{{ icon('x') }}</div>
+    <h2>Not approved</h2>
+    <p class="muted">Your profile was not approved. Please contact HR.</p>
+    {% else %}
+    <div class="orbit-loader" aria-hidden="true"><i></i><i></i><i></i><span>{{ icon('clock') }}</span></div>
+    <h2>{% if hr_flow and not emp.hr_approved %}With HR for review{% else %}Waiting for Admin's final approval{% endif %}</h2>
+    <p class="muted">Hello <b>{{ emp.full_name }}</b>, your profile and face are registered.<br>
+    {% if hr_flow and not emp.hr_approved %}HR is checking your details and CV. After HR approves, it goes to the Admin.{% else %}HR has approved your profile. The Admin will give the final approval.{% endif %}
+    This page updates automatically.</p>
+    <p class="scan-note">Department: {{ emp.department_name }}</p>
+    <div class="card pic-card" style="text-align:left;margin-top:18px">
+      {% if emp.profile_picture %}
+      <div class="pic-optional"><div class="pic-preview"><img src="{{ url_for('profile_picture', emp_id=emp.id) }}" alt=""></div>
+        <div><b>Profile picture uploaded ✓</b><p class="muted">You can replace it below.</p></div></div>
+      {% else %}
+      <h3>Profile picture <span class="badge gray">optional now</span></h3>
+      <p class="muted">Not needed for approval, but you must add one right after your account is approved. You can add it now to save time.</p>
+      {% endif %}
+      <form method="POST" action="{{ url_for('pending_profile_picture') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="file" name="profile_picture" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+        <button class="btn mt-1 secondary" type="submit">{{ 'Replace picture' if emp.profile_picture else 'Upload picture' }}</button>
+      </form>
+    </div>
+    {% endif %}
+</div>
+<div class="links"><a href="{{ url_for('logout') }}">Log out</a></div>
+{% endblock %}
+
+{% block scripts %}
+{% if emp.status == 'pending' %}
+<script>
+var lastHr = {{ 1 if emp.hr_approved else 0 }};
+setInterval(async () => {
+    try {
+        const r = await fetch('/api/status', { credentials: 'same-origin' });
+        const d = await r.json();
+        if ((d.status && d.status !== 'pending') || (d.hr_approved !== undefined && d.hr_approved !== lastHr)) location.reload();
+    } catch (e) {}
+}, 5000);
+</script>
+{% endif %}
+{% endblock %}

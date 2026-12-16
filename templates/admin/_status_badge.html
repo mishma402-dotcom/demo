@@ -1,0 +1,5 @@
+{% if e.status == 'approved' %}<span class="badge ok">Approved</span>
+{% elif e.status == 'pending' %}{% if e.hr_approved or not (e.cv_path or e.created_by_hr) %}<span class="badge violet">Pending approval</span>{% else %}<span class="badge violet">With HR review</span>{% endif %}
+{% elif e.status == 'profile_pending' %}<span class="badge gray">Filling details + CV</span>
+{% elif e.status == 'face_pending' %}<span class="badge gray">Face not registered</span>
+{% else %}<span class="badge bad">Rejected</span>{% endif %}
